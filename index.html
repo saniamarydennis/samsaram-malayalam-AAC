@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>സംസാരം — Malayalam AAC</title>
+  <meta name="description" content="Offline-first Malayalam Augmentative and Alternative Communication (AAC) web app with custom words, photos, voice recordings, and strict ml-IN speech support." />
+  <meta property="og:title" content="സംസാരം — Malayalam AAC" />
+  <meta property="og:description" content="Offline-first Malayalam AAC communication board with picture buttons, custom words, photos, and family voice recording." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0F766E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="സംസാരം" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/pwa-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="grid-regular text-normal">
+  <div id="app" class="app-shell">
+    <!-- Top Sentence Bar & Action Controls -->
+    <header class="sentence-header" role="banner">
+      <div class="sentence-bar-row">
+        <div id="sentenceStrip" class="sentence-strip" aria-live="polite" aria-label="Selected words">
+          <span class="sentence-placeholder">വാക്കുകൾ തിരഞ്ഞെടുക്കൂ… <span class="hint-inline">Tap buttons to build a sentence</span></span>
+        </div>
+
+        <div class="sentence-actions">
+          <button type="button" id="btnSpeak" class="action-btn btn-speak" aria-label="Speak sentence">
+            <span class="action-icon" aria-hidden="true">🔊</span>
+            <span class="action-label">പറയൂ</span>
+            <span class="action-sub">Speak</span>
+          </button>
+
+          <button type="button" id="btnDeleteLast" class="action-btn btn-delete" aria-label="Delete last word">
+            <span class="action-icon" aria-hidden="true">⌫</span>
+            <span class="action-label">മായ്ക്കുക</span>
+            <span class="action-sub">Delete</span>
+          </button>
+
+          <button type="button" id="btnClear" class="action-btn btn-clear" aria-label="Clear sentence">
+            <span class="action-icon" aria-hidden="true">✕</span>
+            <span class="action-label">എല്ലാം</span>
+            <span class="action-sub">Clear</span>
+          </button>
+
+          <!-- 10-Second Hold Settings Button -->
+          <button
+            type="button"
+            id="btnSettingsHold"
+            class="action-btn btn-settings-hold"
+            aria-label="Hold for 10 seconds to open Settings and Edit Mode"
+            title="Hold for 10 seconds to open Settings / Edit Mode"
+          >
+            <svg class="hold-ring" viewBox="0 0 56 56" aria-hidden="true">
+              <circle class="hold-ring-track" cx="28" cy="28" r="24" />
+              <circle id="holdRingProgress" class="hold-ring-fill" cx="28" cy="28" r="24" />
+            </svg>
+            <span id="settingsHoldIcon" class="settings-icon" aria-hidden="true">⚙️</span>
+            <span id="settingsHoldCountdown" class="hold-countdown" hidden>10</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtle inline install bar only shown when installable / iOS Safari -->
+      <div id="installStrip" class="install-strip" hidden>
+        <span class="install-text">സംസാരം — ഇന്റർനെറ്റ് ഇല്ലാതെ ഉപയോഗിക്കാൻ ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യൂ</span>
+        <button type="button" id="btnInstallApp" class="install-btn">Install App</button>
+      </div>
+
+      <!-- Edit Mode Control Bar (shown only after 10-second hold unlock) -->
+      <div id="editModeBar" class="edit-mode-bar" hidden>
+        <div class="edit-mode-title">
+          <span aria-hidden="true">✏️</span>
+          <strong>എഡിറ്റ് മോഡ് (Edit Mode)</strong>
+          <span class="edit-mode-tip">Tap any button to edit, hide, move, or record voice.</span>
+        </div>
+        <div class="edit-mode-actions">
+          <button type="button" id="btnManageCategories" class="em-btn">Categories</button>
+          <button type="button" id="btnToggleHidden" class="em-btn">Show Hidden</button>
+          <button type="button" id="btnOpenSettingsFromEdit" class="em-btn">Settings</button>
+          <button type="button" id="btnExitEditMode" class="em-btn em-btn-primary">Done</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Non-blocking Voice / Offline Notices -->
+    <div id="voiceBanner" class="notice-banner notice-warning" role="status" hidden>
+      <div class="notice-content">
+        <strong id="voiceBannerTitle">മലയാളം ശബ്ദം ലഭ്യമല്ല (No Malayalam voice found)</strong>
+        <p id="voiceBannerBody">
+          This device does not have an <strong>ml-IN</strong> voice installed. We never use an English voice for Malayalam.
+          You can record a family member's voice for any button in Edit Mode, or install Malayalam text-to-speech in device settings.
+        </p>
+      </div>
+      <div class="notice-actions">
+        <button type="button" id="btnRecheckVoice" class="notice-btn">Check Again</button>
+        <button type="button" id="btnDismissVoiceBanner" class="notice-btn notice-btn-muted" aria-label="Dismiss notice">Dismiss</button>
+      </div>
+    </div>
+
+    <main class="board-main" id="mainContent">
+      <!-- Pinned Core Words Row (always visible for muscle memory) -->
+      <section id="coreWordsSection" class="core-section" aria-label="Core words">
+        <div id="coreWordsGrid" class="core-grid"></div>
+      </section>
+
+      <!-- Category Bar + Prominent Frequent & "+ My Words" Buttons -->
+      <nav class="category-bar" aria-label="Categories">
+        <button type="button" id="btnFrequentWords" class="frequent-btn" aria-label="Frequently used words" aria-pressed="false">
+          <span aria-hidden="true">🔥</span>
+          <span class="add-word-ml">പതിവായി</span>
+          <span class="add-word-en">Frequent</span>
+        </button>
+        <div id="categoryTabs" class="category-tabs"></div>
+        <button type="button" id="btnAddMyWord" class="add-word-btn" aria-label="Add my own Malayalam word">
+          <span aria-hidden="true">＋</span>
+          <span class="add-word-ml">എന്റെ വാക്കുകൾ</span>
+          <span class="add-word-en">My Words</span>
+        </button>
+      </nav>
+
+      <!-- Active Category Header -->
+      <div class="section-meta-bar">
+        <h1 id="activeCategoryTitle" class="section-title">പെട്ടെന്ന്</h1>
+        <span id="activeCategoryCount" class="section-count"></span>
+      </div>
+
+      <!-- Main Picture Button Grid -->
+      <section id="wordGridSection" class="word-grid-section" aria-live="polite">
+        <div id="wordGrid" class="word-grid"></div>
+        <div id="emptyState" class="empty-state" hidden>
+          <p class="empty-ml" id="emptyStateMl">ഇവിടെ വാക്കുകളൊന്നുമില്ല</p>
+          <p class="empty-en" id="emptyStateEn">No words here yet. Tap "+ My Words" to add your own.</p>
+          <button type="button" id="btnEmptyAddWord" class="primary-btn">＋ എന്റെ വാക്കുകൾ ചേർക്കുക</button>
+          <button type="button" id="btnEmptyGoQuick" class="primary-btn" hidden>💬 പെട്ടെന്നുള്ള വാക്യങ്ങൾ കാണുക</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Hold Instruction Toast (brief feedback if Settings button is only tapped) -->
+    <div id="toast" class="toast" role="status" aria-live="assertive" hidden></div>
+
+    <!-- Offline Indicator -->
+    <div id="offlineIndicator" class="offline-indicator" role="status" hidden>
+      <span aria-hidden="true">📡</span>
+      <span>Offline — Saved on this device</span>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Word & Voice Recorder -->
+  <div id="wordModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wordModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="wordModalTitle">പുതിയ വാക്ക് ചേർക്കുക / Add Word</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="wordModal" aria-label="Close">✕</button>
+      </div>
+      <form id="wordForm" class="modal-body" novalidate>
+        <input type="hidden" id="wordIdInput" />
+        <input type="hidden" id="wordIsCoreInput" value="false" />
+
+        <div class="form-field">
+          <label for="wordLabelInput">മലയാളം വാക്ക് / വാക്യം <span class="label-en">(Malayalam word or phrase) *</span></label>
+          <input type="text" id="wordLabelInput" class="text-input ml-input" required placeholder="ഉദാഹരണം: എനിക്ക് ചൂടുവെള്ളം വേണം" autocomplete="off" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="wordCategoryInput">വിഭാഗം <span class="label-en">(Category)</span></label>
+            <select id="wordCategoryInput" class="text-input"></select>
+          </div>
+          <div class="form-field">
+            <label for="wordEnglishInput">ഇംഗ്ലീഷ് അർത്ഥം <span class="label-en">(Optional helper)</span></label>
+            <input type="text" id="wordEnglishInput" class="text-input" placeholder="e.g., Warm water" autocomplete="off" />
+          </div>
+        </div>
+
+        <!-- Visual: Emoji OR Photo -->
+        <div class="form-field">
+          <label>ചിത്രം <span class="label-en">(Choose an emoji or add a photo)</span></label>
+          <div class="visual-preview-row">
+            <div id="visualPreview" class="visual-preview">⭐</div>
+            <div class="visual-controls">
+              <label class="secondary-btn file-btn">
+                <span>📷 Upload / Take Photo</span>
+                <input type="file" id="wordPhotoInput" accept="image/*" hidden />
+              </label>
+              <button type="button" id="btnRemovePhoto" class="secondary-btn btn-danger-outline" hidden>Remove Photo</button>
+            </div>
+          </div>
+          <input type="text" id="wordEmojiInput" class="text-input emoji-custom-input" maxlength="8" value="⭐" aria-label="Custom emoji" placeholder="Type any emoji" />
+          <div id="emojiPickerGrid" class="emoji-picker-grid" aria-label="Emoji choices"></div>
+        </div>
+
+        <!-- Optional Family Voice Recording -->
+        <div class="form-field recorder-box">
+          <div class="recorder-header">
+            <label>ശബ്ദം റെക്കോർഡ് ചെയ്യുക <span class="label-en">(Optional family voice)</span></label>
+            <span id="recordTimer" class="record-timer"></span>
+          </div>
+          <p class="field-help">Recorded voice always plays first before the device's Malayalam voice.</p>
+          <div class="recorder-controls">
+            <button type="button" id="btnRecordToggle" class="secondary-btn btn-record">● Record Voice</button>
+            <button type="button" id="btnPlayRecording" class="secondary-btn" hidden>▶ Play</button>
+            <button type="button" id="btnDeleteRecording" class="secondary-btn btn-danger-outline" hidden>Remove Audio</button>
+          </div>
+          <p id="recorderStatus" class="recorder-status" role="status"></p>
+        </div>
+
+        <div id="wordVisibilityRow" class="form-field checkbox-row" hidden>
+          <label class="checkbox-label">
+            <input type="checkbox" id="wordHiddenInput" />
+            <span>Hide this button on the main board</span>
+          </label>
+        </div>
+
+        <div id="wordFormError" class="form-error" role="alert" hidden></div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnWordDeleteTrigger" class="secondary-btn btn-danger-solid" hidden>Delete</button>
+          <button type="button" id="btnWordResetBuiltin" class="secondary-btn" hidden>Reset Word</button>
+          <div class="footer-spacer"></div>
+          <button type="button" class="secondary-btn" data-close-modal="wordModal">Cancel</button>
+          <button type="submit" class="primary-btn">Save Word</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Delete Confirmation -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="confirmTitle">Confirm Delete</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="confirmModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-text"></p>
+        <div class="modal-footer">
+          <button type="button" class="secondary-btn" data-close-modal="confirmModal">Cancel</button>
+          <button type="button" id="btnConfirmOk" class="secondary-btn btn-danger-solid">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings, Voice, Display & Backup -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">സെറ്റിംഗ്സ് / Settings</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="settingsModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body settings-body">
+        <!-- Edit Mode quick jump -->
+        <section class="settings-section">
+          <h3>Edit Mode &amp; Categories</h3>
+          <p class="field-help">Edit, hide, reorder buttons and categories, or record a family voice for any button.</p>
+          <div class="settings-btn-row">
+            <button type="button" id="btnEnterEditMode" class="primary-btn">Enter Edit Mode</button>
+            <button type="button" id="btnSettingsManageCats" class="secondary-btn">Manage Categories</button>
+          </div>
+        </section>
+
+        <!-- Display Preferences -->
+        <section class="settings-section">
+          <h3>Display &amp; Accessibility</h3>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="settingGridSize">Grid Size</label>
+              <select id="settingGridSize" class="text-input">
+                <option value="large">Large (Bigger buttons)</option>
+                <option value="regular">Regular (Balanced)</option>
+                <option value="compact">Compact (More buttons)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="settingTextSize">Text Size</label>
+              <select id="settingTextSize" class="text-input">
+                <option value="normal">Normal</option>
+                <option value="large">Large</option>
+                <option value="xlarge">Extra Large</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="settingSpeechRate">Speech Speed: <strong id="speechRateValue">0.9x</strong></label>
+            <input type="range" id="settingSpeechRate" min="0.6" max="1.4" step="0.1" value="0.9" class="range-input" />
+            <div class="range-labels">
+              <span>Slower (0.6x)</span>
+              <span>Normal (1.0x)</span>
+              <span>Faster (1.4x)</span>
+            </div>
+          </div>
+
+          <div class="toggle-list">
+            <label class="checkbox-label">
+              <input type="checkbox" id="settingHighContrastDark" />
+              <span>High-Contrast Dark Mode</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="settingShowEnglishHint" />
+              <span>Show small English helper labels under Malayalam</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="settingAutoSpeak" />
+              <span>Speak word immediately when tapped</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="settingShowCoreRow" />
+              <span>Keep 8 Core Words pinned at the top</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Malayalam Voice Status -->
+        <section class="settings-section">
+          <h3>Malayalam Voice (ml-IN)</h3>
+          <div id="settingsVoiceStatus" class="voice-status-box"></div>
+          <div class="settings-btn-row">
+            <button type="button" id="btnTestMlVoice" class="secondary-btn">Test Malayalam Voice</button>
+            <button type="button" id="btnSettingsRefreshVoice" class="secondary-btn">Refresh Voices</button>
+          </div>
+          <p class="field-help">
+            On Android/Chromebook: install Malayalam in Settings → Speech services by Google. On iOS/iPadOS: Settings → Accessibility → Spoken Content → Voices → Malayalam.
+          </p>
+        </section>
+
+        <!-- Backup & Restore -->
+        <section class="settings-section">
+          <h3>Backup &amp; Restore (This Device)</h3>
+          <p class="field-help">
+            Everything is saved locally on this device using IndexedDB. Export a backup file regularly to keep custom words, photos, and voice recordings safe or move them to another phone/tablet.
+          </p>
+          <div class="settings-btn-row">
+            <button type="button" id="btnExportBackup" class="primary-btn">Export Backup (.json)</button>
+            <label class="secondary-btn file-btn">
+              <span>Import Backup (.json)</span>
+              <input type="file" id="importBackupInput" accept="application/json,.json" hidden />
+            </label>
+          </div>
+          <div id="backupStatus" class="field-help backup-status" role="status"></div>
+          <div id="githubZipRow" class="settings-btn-row" hidden>
+            <a href="./samsaram-malayalam-aac.zip" download="samsaram-malayalam-aac.zip" class="secondary-btn">Download Clean App ZIP (for GitHub Pages)</a>
+          </div>
+        </section>
+
+        <!-- Reset -->
+        <section class="settings-section danger-zone">
+          <h3>Reset Board</h3>
+          <p class="field-help">Clear only your frequently used word history, or erase all custom words, edits, photos, recordings, and settings to restore the default Malayalam board.</p>
+          <div class="settings-btn-row">
+            <button type="button" id="btnClearFrequent" class="secondary-btn">Clear Frequently Used</button>
+            <button type="button" id="btnResetBoard" class="secondary-btn btn-danger-outline">Reset Everything to Default</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Manage Categories -->
+  <div id="categoriesModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="categoriesModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="categoriesModalTitle">വിഭാഗങ്ങൾ ക്രമീകരിക്കുക / Categories</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="categoriesModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="field-help">Reorder or hide categories shown on the main screen.</p>
+        <div id="categoriesManagerList" class="cat-manager-list"></div>
+        <div class="modal-footer">
+          <div class="footer-spacer"></div>
+          <button type="button" class="primary-btn" data-close-modal="categoriesModal">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Import Backup Preview -->
+  <div id="importModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="importModalTitle" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="importModalTitle">Import Backup</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="importModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="importSummary" class="confirm-text"></p>
+        <div class="form-field">
+          <label for="importModeSelect">Import Mode</label>
+          <select id="importModeSelect" class="text-input">
+            <option value="merge">Merge with existing words (safer)</option>
+            <option value="replace">Replace everything on this device</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="secondary-btn" data-close-modal="importModal">Cancel</button>
+          <button type="button" id="btnConfirmImport" class="primary-btn">Import</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: iOS Install Guide -->
+  <div id="iosInstallModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="iosInstallTitle">Install on iPhone / iPad</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="iosInstallModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <ol class="ios-steps">
+          <li>Tap the <strong>Share</strong> button in Safari.</li>
+          <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong> to use സംസാരം offline anytime.</li>
+        </ol>
+        <div class="modal-footer">
+          <div class="footer-spacer"></div>
+          <button type="button" class="primary-btn" data-close-modal="iosInstallModal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/words.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/speech.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

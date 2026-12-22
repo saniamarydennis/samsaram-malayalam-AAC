@@ -1,0 +1,6 @@
+{
+  "name": "Samsaram - Malayalam AAC",
+  "description": "Offline-first Malayalam Augmentative and Alternative Communication (AAC) web app with custom words, photo tiles, voice recording, and strict ml-IN speech support.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}
