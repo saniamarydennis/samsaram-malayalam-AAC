@@ -1078,6 +1078,45 @@
     openModal("settingsModal");
   }
 
+  function detectDevicePlatform() {
+    const ua = String(navigator.userAgent || "").toLowerCase();
+    if (/iphone|ipad|ipod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+      return { id: "ios", label: "iPhone / iPad" };
+    }
+    if (/cros/.test(ua)) {
+      return { id: "chromebook", label: "Chromebook" };
+    }
+    if (/android/.test(ua)) {
+      return { id: "android", label: "Android" };
+    }
+    if (/win/.test(ua)) {
+      return { id: "windows", label: "Windows" };
+    }
+    if (/mac/.test(ua)) {
+      return { id: "mac", label: "Mac" };
+    }
+    return { id: "windows", label: "your device" };
+  }
+
+  function selectGuideTab(tabId) {
+    document.querySelectorAll("[data-guide-tab]").forEach((btn) => {
+      const active = btn.getAttribute("data-guide-tab") === tabId;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    document.querySelectorAll("[data-guide-panel]").forEach((panel) => {
+      panel.hidden = panel.getAttribute("data-guide-panel") !== tabId;
+    });
+  }
+
+  function openVoiceGuideModal() {
+    const detected = detectDevicePlatform();
+    $("voiceGuideDetectedNote").textContent =
+      "We detected " + detected.label + ". Follow these steps to install a Malayalam (ml-IN) voice, or switch tabs for another device.";
+    selectGuideTab(detected.id);
+    openModal("voiceGuideModal");
+  }
+
   async function updateSetting(key, value) {
     state.settings[key] = value;
     await window.AAC_DB.saveSetting(key, value);
@@ -1296,6 +1335,7 @@
     });
 
     // Voice banner buttons
+    $("btnOpenVoiceGuide").addEventListener("click", openVoiceGuideModal);
     $("btnRecheckVoice").addEventListener("click", () => {
       window.AAC_SPEECH.refreshVoices();
       const s = window.AAC_SPEECH.getStatus();
@@ -1305,6 +1345,22 @@
     $("btnDismissVoiceBanner").addEventListener("click", () => {
       state.voiceBannerDismissed = true;
       updateVoiceUI();
+    });
+
+    // Voice setup guide tabs & recheck
+    document.querySelectorAll("[data-guide-tab]").forEach((tabBtn) => {
+      tabBtn.addEventListener("click", () => selectGuideTab(tabBtn.getAttribute("data-guide-tab")));
+    });
+    $("btnGuideRecheckVoice").addEventListener("click", () => {
+      window.AAC_SPEECH.refreshVoices();
+      const s = window.AAC_SPEECH.getStatus();
+      updateVoiceUI();
+      if (s.hasMalayalamVoice) {
+        closeModal("voiceGuideModal");
+        showToast("Malayalam voice ready: " + s.voiceName, 3500);
+      } else {
+        showToast("Still no ml-IN voice detected. Try restarting your browser after installing.", 3800);
+      }
     });
 
     // Frequently Used button
@@ -1464,6 +1520,7 @@
         showToast("Playing Malayalam test phrase.");
       }
     });
+    $("btnSettingsVoiceGuide").addEventListener("click", openVoiceGuideModal);
     $("btnSettingsRefreshVoice").addEventListener("click", () => {
       window.AAC_SPEECH.refreshVoices();
       updateVoiceUI();
@@ -1526,7 +1583,7 @@
     // Keyboard Escape closes top open modal
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        const openModals = ["iosInstallModal", "importModal", "confirmModal", "categoriesModal", "settingsModal", "wordModal"];
+        const openModals = ["iosInstallModal", "voiceGuideModal", "importModal", "confirmModal", "categoriesModal", "settingsModal", "wordModal"];
         for (const id of openModals) {
           if (!$(id).hidden) {
             closeModal(id);
