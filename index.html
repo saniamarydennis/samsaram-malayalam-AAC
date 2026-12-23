@@ -104,6 +104,7 @@
         </p>
       </div>
       <div class="notice-actions">
+        <button type="button" id="btnOpenVoiceGuide" class="notice-btn notice-btn-primary">How to Install Voice</button>
         <button type="button" id="btnRecheckVoice" class="notice-btn">Check Again</button>
         <button type="button" id="btnDismissVoiceBanner" class="notice-btn notice-btn-muted" aria-label="Dismiss notice">Dismiss</button>
       </div>
@@ -147,6 +148,14 @@
         </div>
       </section>
     </main>
+
+    <!-- Quiet Support Footer (kept safely below the speaking grid) -->
+    <footer class="app-footer">
+      <a href="https://buymeacoffee.com/sancodev" target="_blank" rel="noopener noreferrer" class="bmac-btn">
+        <span aria-hidden="true">☕</span>
+        <span>Buy Me a Coffee</span>
+      </a>
+    </footer>
 
     <!-- Hold Instruction Toast (brief feedback if Settings button is only tapped) -->
     <div id="toast" class="toast" role="status" aria-live="assertive" hidden></div>
@@ -329,11 +338,12 @@
           <h3>Malayalam Voice (ml-IN)</h3>
           <div id="settingsVoiceStatus" class="voice-status-box"></div>
           <div class="settings-btn-row">
+            <button type="button" id="btnSettingsVoiceGuide" class="primary-btn">Install Voice Guide</button>
             <button type="button" id="btnTestMlVoice" class="secondary-btn">Test Malayalam Voice</button>
             <button type="button" id="btnSettingsRefreshVoice" class="secondary-btn">Refresh Voices</button>
           </div>
           <p class="field-help">
-            On Android/Chromebook: install Malayalam in Settings → Speech services by Google. On iOS/iPadOS: Settings → Accessibility → Spoken Content → Voices → Malayalam.
+            Need help adding a Malayalam (<strong>ml-IN</strong>) voice on Windows, Android, iPhone/iPad, Chromebook, or Mac? Tap <strong>Install Voice Guide</strong> for full directions.
           </p>
         </section>
 
@@ -353,6 +363,18 @@
           <div id="backupStatus" class="field-help backup-status" role="status"></div>
           <div id="githubZipRow" class="settings-btn-row" hidden>
             <a href="./samsaram-malayalam-aac.zip" download="samsaram-malayalam-aac.zip" class="secondary-btn">Download Clean App ZIP (for GitHub Pages)</a>
+          </div>
+        </section>
+
+        <!-- Support -->
+        <section class="settings-section">
+          <h3>Support സംസാരം</h3>
+          <p class="field-help">This Malayalam AAC app is free and offline-first. If it helps your family, you can support ongoing improvements.</p>
+          <div class="settings-btn-row">
+            <a href="https://buymeacoffee.com/sancodev" target="_blank" rel="noopener noreferrer" class="bmac-btn">
+              <span aria-hidden="true">☕</span>
+              <span>Buy Me a Coffee</span>
+            </a>
           </div>
         </section>
 
@@ -406,6 +428,111 @@
         <div class="modal-footer">
           <button type="button" class="secondary-btn" data-close-modal="importModal">Cancel</button>
           <button type="button" id="btnConfirmImport" class="primary-btn">Import</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Malayalam Voice Setup Guide -->
+  <div id="voiceGuideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="voiceGuideTitle" hidden>
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <h2 id="voiceGuideTitle">മലയാളം ശബ്ദം ഇൻസ്റ്റാൾ ചെയ്യൂ / Install Malayalam Voice</h2>
+        <button type="button" class="icon-close-btn" data-close-modal="voiceGuideModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="field-help" id="voiceGuideDetectedNote">
+          Choose your device below for step-by-step instructions to add a Malayalam (<strong>ml-IN</strong>) voice.
+        </p>
+
+        <div class="guide-tabs" role="tablist" aria-label="Device type">
+          <button type="button" class="guide-tab" data-guide-tab="windows" role="tab">Windows</button>
+          <button type="button" class="guide-tab" data-guide-tab="android" role="tab">Android</button>
+          <button type="button" class="guide-tab" data-guide-tab="ios" role="tab">iPhone / iPad</button>
+          <button type="button" class="guide-tab" data-guide-tab="chromebook" role="tab">Chromebook</button>
+          <button type="button" class="guide-tab" data-guide-tab="mac" role="tab">Mac</button>
+        </div>
+
+        <div class="guide-panel" data-guide-panel="windows" hidden>
+          <div class="guide-link-row">
+            <a href="ms-settings:regionlanguage" class="primary-btn">Open Windows Language Settings</a>
+            <span class="field-help">Or press <strong>Windows key + I</strong> → Time &amp; language → Language &amp; region.</span>
+          </div>
+          <ol class="guide-steps">
+            <li>Click <strong>Add a language</strong>.</li>
+            <li>Search for <strong>Malayalam</strong> (മലയാളം) and select it.</li>
+            <li>Click <strong>Next</strong>, make sure <strong>Text-to-speech</strong> (and <strong>Speech</strong> if shown) is checked, then click <strong>Install</strong>.</li>
+            <li>Wait for the download to finish, then <strong>fully close and reopen your browser</strong>.</li>
+            <li>Return here and tap <strong>Check Voices Again</strong> below.</li>
+          </ol>
+          <p class="field-help">
+            <strong>Tip:</strong> On Windows 10/11, <strong>Microsoft Edge</strong> often includes Malayalam voices automatically even when Chrome does not list them.
+          </p>
+        </div>
+
+        <div class="guide-panel" data-guide-panel="android" hidden>
+          <p class="field-help">
+            Browsers can't open Android Settings directly for security, so follow these quick steps:
+          </p>
+          <ol class="guide-steps">
+            <li>Open the <strong>Settings</strong> app on your phone or tablet.</li>
+            <li>Go to <strong>System</strong> → <strong>Languages &amp; input</strong> → <strong>Text-to-speech output</strong> (on Samsung: <em>General management → Text-to-speech</em>).</li>
+            <li>Select <strong>Speech services by Google</strong>, then tap the gear icon (⚙️) next to it.</li>
+            <li>Tap <strong>Install voice data</strong> → <strong>Malayalam (India)</strong> → download the voice pack.</li>
+            <li>Close and reopen Chrome, then tap <strong>Check Voices Again</strong> below.</li>
+          </ol>
+          <div class="guide-link-row">
+            <a href="https://play.google.com/store/apps/details?id=com.google.android.tts" target="_blank" rel="noopener noreferrer" class="secondary-btn">Get Speech Services by Google</a>
+          </div>
+        </div>
+
+        <div class="guide-panel" data-guide-panel="ios" hidden>
+          <p class="field-help">
+            Safari can't open iOS Settings directly for security, so follow these steps:
+          </p>
+          <ol class="guide-steps">
+            <li>Open the <strong>Settings</strong> app.</li>
+            <li>Tap <strong>Accessibility</strong> → <strong>Spoken Content</strong> → <strong>Voices</strong>.</li>
+            <li>Scroll to <strong>Malayalam</strong> and download a voice (try Enhanced if available).</li>
+            <li>Close and reopen Safari, then tap <strong>Check Voices Again</strong> below.</li>
+          </ol>
+        </div>
+
+        <div class="guide-panel" data-guide-panel="chromebook" hidden>
+          <p class="field-help">
+            ChromeOS blocks webpages from opening Settings directly, so follow these steps:
+          </p>
+          <ol class="guide-steps">
+            <li>Click the clock at the bottom right → open <strong>Settings</strong> (⚙️).</li>
+            <li>Go to <strong>Accessibility</strong> → <strong>Text-to-Speech</strong> → <strong>Voice settings</strong>.</li>
+            <li>Look for a <strong>Malayalam</strong> voice to download under Speech Engines.</li>
+            <li>Restart Chrome and tap <strong>Check Voices Again</strong> below.</li>
+          </ol>
+          <p class="field-help">
+            If your Chromebook doesn't list a Malayalam voice, recording a family member's voice for each button works 100% offline.
+          </p>
+        </div>
+
+        <div class="guide-panel" data-guide-panel="mac" hidden>
+          <p class="field-help">
+            Browsers can't open macOS System Settings directly, so follow these steps:
+          </p>
+          <ol class="guide-steps">
+            <li>Open <strong>System Settings</strong> (or <em>System Preferences</em> on older macOS).</li>
+            <li>Go to <strong>Accessibility</strong> → <strong>Spoken Content</strong> → <strong>System Voice</strong> → <strong>Manage Voices…</strong>.</li>
+            <li>Search for <strong>Malayalam</strong> and click the download button next to a voice.</li>
+            <li>Close and reopen your browser, then tap <strong>Check Voices Again</strong> below.</li>
+          </ol>
+        </div>
+
+        <div class="guide-fallback-box">
+          <strong>Best offline backup:</strong> Hold the Settings button (⚙️) for <strong>10 seconds</strong> → tap <strong>Enter Edit Mode</strong> → tap any word button → <strong>Record Voice</strong>. Family recordings always play first and work offline on every device.
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnGuideRecheckVoice" class="secondary-btn">Check Voices Again</button>
+          <div class="footer-spacer"></div>
+          <button type="button" class="primary-btn" data-close-modal="voiceGuideModal">Done</button>
         </div>
       </div>
     </div>

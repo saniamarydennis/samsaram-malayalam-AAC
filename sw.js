@@ -4,7 +4,7 @@
  * and stays completely offline after the first load.
  */
 
-const CACHE_NAME = "samsaram-aac-v4";
+const CACHE_NAME = "samsaram-aac-v6";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
